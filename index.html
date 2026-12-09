@@ -303,7 +303,7 @@ try{const raw=localStorage.getItem(KEY);items=raw?JSON.parse(raw):SAMPLE}catch(e
 if(!Array.isArray(items))items=[];items.forEach(fixCat);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(items));return true}catch(e){ok=false;return false}};
 let cat='すべて';const $=id=>document.getElementById(id);
-const SKEY='kaden-note-settings';let set={top:'open',badges:true,stats:true};
+const SKEY='kaden-note-settings';let set={top:'closed',badges:true,stats:true};
 try{Object.assign(set,JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(e){}
 const saveSet=()=>{try{localStorage.setItem(SKEY,JSON.stringify(set))}catch(e){}};
 let firstDraw=true;
