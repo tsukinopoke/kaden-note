@@ -51,7 +51,7 @@ header p{margin:10px 0 18px;color:var(--sub);font-size:16px}
 .scene .tw{animation:tw 3.2s ease-in-out infinite}
 @keyframes tw{0%,100%{opacity:.15;transform:translateY(0)}50%{opacity:1;transform:translateY(-6px)}}
 @media(max-width:640px){header{grid-template-columns:minmax(0,1fr)}.scene{max-height:190px;order:-1;margin:-6px 0 4px}}
-.heroimg{display:block;width:100%;max-height:280px;object-fit:contain;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%);mix-blend-mode:multiply}
+.heroimg{display:block;width:100%;max-height:280px;object-fit:contain;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 82%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 82%,transparent 100%);mix-blend-mode:multiply}
 .scene{display:none}
 :root[data-theme=dark] .scene{display:block}:root[data-theme=dark] .heroimg{display:none}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .scene{display:block}:root:not([data-theme=light]) .heroimg{display:none}}
@@ -66,7 +66,7 @@ header p{margin:10px 0 18px;color:var(--sub);font-size:16px}
 <header>
   <div><h1><small>おうちの家電ラボ</small>家電の型番ノート</h1><p>型番・説明書・保証・お手入れを、ひとつに。</p>
   <div class="row"><button class="btn main" id="addBtn" type="button">＋ 登録する</button><button class="btn" id="setBtn" type="button">表示の設定</button></div></div>
-  <img class="heroimg" onerror="this.remove();var s=document.getElementById('scene');if(s)s.style.display='block'" src="hero.jpg" alt="家の断面図。部屋ごとに家電が置かれ、お手入れのチェックリストが添えられている" width="810" height="530">
+  <img class="heroimg" onerror="this.remove();var s=document.getElementById('scene');if(s)s.style.display='block'" src="hero.jpg" alt="家の断面図。部屋ごとに家電が置かれ、お手入れのチェックリストが添えられている" width="920" height="590">
   <svg class="scene" id="scene" viewBox="0 0 360 230" role="img" aria-label="家の断面図。部屋ごとに家電が置かれている"></svg>
 </header>
 <div class="stats" id="stats"></div>
