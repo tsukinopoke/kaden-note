@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>家電の型番ノート</title>
+<meta name="description" content="家電の型番・説明書・保証期限・お手入れの予定をまとめて記録できる無料のWebアプリ。データは自分のスマホの中だけに保存されます。">
+<meta name="theme-color" content="#fafbfd">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:title" content="家電の型番ノート">
+<meta property="og:description" content="型番・説明書・保証・お手入れを、ひとつに。">
+<meta property="og:url" content="https://tsukinopoke.github.io/kaden-note/">
+<meta property="og:image" content="https://tsukinopoke.github.io/kaden-note/lab/ogp.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: わくわくするけど、清潔で迷わない。研究室みたいに整った家電の記録帳。
+   IDEA: 明け方の光が差す「おうちの断面図」。部屋ごとに家電が置かれ、光の粒が浮かぶ。
+   PICTURE: 最上部に家の断面図。カードは種類ごとの色とアイコン、型番は銘板。
+   COLOUR and TYPE: 白磁の地に藍の文字、上だけ薄いピンクと水色の光。種類ごとに淡い色。見出しは禅丸ゴシック。
+   LAYOUT: 家の絵と見出し→件数→そろそろの予定→検索→カードの棚。 */
+:root{color-scheme:light dark;--bg:light-dark(#fafbfd,#11131c);--card:light-dark(#ffffff,#1a1d29);--glass:light-dark(rgb(255 255 255/.78),rgb(30 34 48/.72));--ink:light-dark(#23305a,#e8ebf6);--sub:light-dark(#6a7290,#a3aac4);--line:light-dark(#e4e8f1,#2c3145);--acc:light-dark(#3550a8,#9db1f2);--accBg:light-dark(#eaeefa,#232a45);--warn:light-dark(#cc5638,#f5a189);--warnBg:light-dark(#fdeee8,#3a2620);--pink:light-dark(#f7dbe4,#3a2534);--sky:light-dark(#d8e9f8,#1d2c44);--shadow:0 1px 2px rgb(35 48 90/.05),0 10px 28px -8px rgb(35 48 90/.14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(900px 420px at 0% -80px,var(--pink),transparent 70%),radial-gradient(900px 460px at 100% -60px,var(--sky),transparent 72%),var(--bg);background-repeat:no-repeat;color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.maru{font-family:"Zen Maru Gothic","Zen Kaku Gothic New",sans-serif}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.02em}
+.wrap{max-width:1000px;margin:0 auto;padding:clamp(18px,4vw,36px) 16px 64px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+.btn{min-height:46px;padding:9px 16px;border-radius:14px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(8px);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--ink)}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;box-shadow:0 6px 18px -6px rgb(53 80 168/.55)}
+:root[data-theme=dark] .btn.main{color:#11131c}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn.main{color:#11131c}}
+:is(.btn,input,select,textarea,.card,.chip):focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+header{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:8px 24px;align-items:center}
+header h1{margin:0;font-size:clamp(32px,6vw,48px);font-weight:900;line-height:1.08;letter-spacing:.02em}
+header h1 small{display:block;font-size:15px;font-weight:700;color:var(--acc);margin-bottom:8px}
+header p{margin:10px 0 18px;color:var(--sub);font-size:16px}
+.scene{width:100%;height:auto;max-height:260px;display:block;overflow:visible}
+.scene .tw{animation:tw 3.2s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.15;transform:translateY(0)}50%{opacity:1;transform:translateY(-6px)}}
+@media(max-width:640px){header{grid-template-columns:minmax(0,1fr)}.scene{max-height:190px;order:-1;margin:-6px 0 4px}}
+.heroimg{display:block;width:100%;max-height:280px;object-fit:contain;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%);mix-blend-mode:multiply}
+.scene{display:none}
+:root[data-theme=dark] .scene{display:block}:root[data-theme=dark] .heroimg{display:none}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .scene{display:block}:root:not([data-theme=light]) .heroimg{display:none}}
+@media(max-width:640px){.heroimg{order:-1;max-height:220px;margin:-6px 0 4px}}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px 0}
+.stat{background:var(--glass);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:var(--shadow)}
+.stat b{display:block;font-size:clamp(26px,6vw,34px);line-height:1.1;font-weight:900}
+.stat span{color:var(--sub);font-size:14px}
+.stat.w b{color:var(--warn)}
+.sample{font-size:13px;color:var(--sub);margin:-6px 2px 14px}
+</style>
+<header>
+  <div><h1><small>おうちの家電ラボ</small>家電の型番ノート</h1><p>型番・説明書・保証・お手入れを、ひとつに。</p>
+  <div class="row"><button class="btn main" id="addBtn" type="button">＋ 登録する</button><button class="btn" id="setBtn" type="button">表示の設定</button></div></div>
+  <img class="heroimg" onerror="this.remove();var s=document.getElementById('scene');if(s)s.style.display='block'" src="images/hero.jpg" alt="家の断面図。部屋ごとに家電が置かれ、お手入れのチェックリストが添えられている" width="810" height="530">
+  <svg class="scene" id="scene" viewBox="0 0 360 230" role="img" aria-label="家の断面図。部屋ごとに家電が置かれている"></svg>
+</header>
+<div class="stats" id="stats"></div>
+<div class="nudge" id="nudge" hidden><span id="nudgeT"></span><button class="btn" type="button" id="nudgeBtn">バックアップする</button></div>
+<p class="sample" id="sampleNote" hidden>いま入っているのはサンプルです。開いて「削除する」で消してから使ってください。</p>
+
+<style>
+.care{background:var(--glass);backdrop-filter:blur(8px);box-shadow:var(--shadow);border:1px solid var(--line);border-radius:20px;padding:0 16px;margin-bottom:22px}
+.care>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:58px;padding:8px 0}
+.care>summary::-webkit-details-marker{display:none}
+.care>summary::after{content:"開く";font-size:13px;color:var(--acc)}
+.care[open]>summary::after{content:"たたむ"}
+.care h2{margin:0;font-size:20px}
+.care .cnt{margin-left:8px;font-size:14px;padding:2px 10px;border-radius:999px;background:var(--warnBg);color:var(--warn);font-weight:700}
+.care[open]{padding-bottom:8px}
+.care>p{margin:0 0 8px;color:var(--sub);font-size:14px}
+.clist{list-style:none;margin:0;padding:0}
+.clist li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.clist .t{font-weight:700;line-height:1.4}
+.clist .t small{display:block;font-weight:400;color:var(--sub);font-size:13px}
+.due{white-space:nowrap;font-size:14px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--accBg);color:var(--acc)}
+.due.w{background:var(--warnBg);color:var(--warn)}
+.due.s{background:var(--warnBg);color:var(--warn);opacity:.85}
+.done{min-height:44px;padding:6px 14px;border-radius:10px;border:1px solid var(--acc);background:transparent;color:var(--acc);font-weight:700;cursor:pointer;white-space:nowrap}
+@media(max-width:400px){.clist li{grid-template-columns:minmax(0,1fr) auto}.clist .due{grid-column:1;justify-self:start}.clist .btns{grid-column:2;grid-row:1/3}}
+.btns{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.skip{min-height:36px;padding:4px 10px;border-radius:10px;border:0;background:transparent;color:var(--sub);font-size:13px;cursor:pointer;text-decoration:underline;white-space:nowrap}
+.links{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;font-size:13px;font-weight:400}
+.links a{color:var(--acc)}
+.more{margin:8px 0;font-size:14px;color:var(--sub)}
+</style>
+<details class="care" id="careBox">
+  <summary><h2 id="careT">そろそろの予定<span class="cnt" id="careCnt"></span></h2></summary>
+  <p>お手入れ・交換と、保証が切れる日です。やったら「やった」を押すと、次の予定日が自動で決まります。</p>
+  <ul class="clist" id="careList"></ul>
+</details>
+
+<style>
+.tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-bottom:12px}
+.tools input,.tools select{min-height:48px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--card);width:100%}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px;scrollbar-width:none}
+.chip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:6px 14px 6px 8px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:15px}
+.chip i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--tb,var(--accBg));color:var(--tf,var(--acc))}
+.chip i svg{width:17px;height:17px}
+.chip[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+</style>
+<div class="tools">
+  <input type="search" id="q" placeholder="品名・メーカー・型番・置き場所で探す" aria-label="検索">
+  <select id="sort" aria-label="並び順"><option value="new">新しい順</option><option value="warranty">保証が近い順</option><option value="name">名前順</option><option value="place">置き場所順</option></select>
+</div>
+<div class="chips" id="chips"></div>
+
+<style>
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px}
+.card{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px;cursor:pointer;width:100%;box-shadow:var(--shadow);transition:transform .18s,box-shadow .18s}
+.card:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgb(35 48 90/.06),0 16px 34px -10px rgb(35 48 90/.22)}
+.ph{width:84px;height:84px;border-radius:16px;background:var(--tb,var(--accBg));display:grid;place-items:center;overflow:hidden;color:var(--tf,var(--acc))}
+.ph svg{width:40px;height:40px}
+.card .ct{font-size:12px;font-weight:700;color:var(--tf,var(--acc))}
+.ph img{width:100%;height:100%;object-fit:cover}
+.card h3{margin:0;font-size:17px;line-height:1.35}
+.card .mk{color:var(--sub);font-size:14px}
+.plate{display:inline-block;margin-top:4px;padding:2px 8px;border:1.5px solid var(--ink);border-radius:4px;font-size:14px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{display:inline-block;margin-top:6px;font-size:13px;padding:2px 10px;border-radius:999px;background:var(--accBg);color:var(--acc);font-weight:700}
+.badge.w{background:var(--warnBg);color:var(--warn)}
+.badge.x{background:var(--line);color:var(--sub)}
+.none{color:var(--sub);padding:24px 0;text-align:center}
+</style>
+<div class="shelf" id="shelf"></div>
+
+<style>
+.backup{margin-top:36px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.backup summary{padding:16px 18px;cursor:pointer;font-weight:700;min-height:54px}
+.backup .in{padding:0 18px 18px}
+.backup textarea{width:100%;min-height:100px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.msg{min-height:1.6em;font-size:15px;color:var(--acc);margin:8px 0 0}
+.warnbar{background:var(--warnBg);color:var(--warn);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:15px}
+</style>
+<details class="backup">
+  <summary>バックアップ・共有</summary>
+  <div class="in">
+    <p>データはこの端末（このブラウザ）の中だけに保存されます。機種変更や家族との共有は、コピーした文字を送って、相手の画面で取り込んでください。写真を入れると文字がとても長くなるので、ふだんは「写真なし」がおすすめです。</p>
+    <div class="row"><button class="btn main" id="copyBtn" type="button">写真なしでコピー</button><button class="btn" id="copyAllBtn" type="button">写真込みでコピー</button></div>
+    <p style="margin:18px 0 6px">受け取ったデータを貼り付け：</p>
+    <textarea id="pasteBox" placeholder="ここに貼り付け"></textarea>
+    <div class="row" style="margin-top:10px"><button class="btn" id="mergeBtn" type="button">取り込む（今のデータは残す）</button><label class="btn">ファイルから<input type="file" id="fileIn" accept=".json,application/json,text/plain" hidden></label></div>
+    <p class="msg" id="bmsg" role="status"></p>
+  </div>
+</details>
+
+<style>
+.about{margin-top:28px;padding:20px 18px;border-radius:20px;background:var(--glass);border:1px solid var(--line);font-size:15px;color:var(--sub)}
+.about h2{font-size:18px;color:var(--ink);margin:0 0 8px}
+.about ul{margin:0;padding-left:1.2em}
+.about li{margin:4px 0}
+.about b{color:var(--ink)}
+.foot{text-align:center;color:var(--sub);font-size:13px;margin-top:22px}
+.nudge{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--accBg);border-radius:14px;padding:10px 14px;margin:0 0 16px;font-size:15px}
+</style>
+<section class="about" aria-labelledby="abT">
+  <h2 id="abT">このアプリについて</h2>
+  <ul>
+    <li>無料・登録なしで使えます。入れたデータは<b>この端末（このブラウザ）の中だけ</b>に保存され、どこにも送られません。</li>
+    <li>iPhoneのSafariは、しばらく開かないとデータを消すことがあります。<b>共有ボタン→「ホーム画面に追加」</b>して使うのがおすすめです。ときどき「バックアップ・共有」からコピーもしておいてください。</li>
+    <li>お手入れや交換の間隔は目安です。家電ごとの説明書の指示を優先してください。</li>
+    <li>「Amazonで探す」「楽天で探す」は、それぞれのサイトの検索結果を開くだけのリンクです。</li>
+  </ul>
+</section>
+<p class="foot">家電の型番ノート ・ made by つきの</p>
+</div>
+
+<style>
+.dlg{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.dlg.on{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:600px;max-height:94vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px 18px 28px}
+@media(min-width:640px){.dlg{align-items:center}.sheet{border-radius:20px}}
+.sheet h2{margin:0 0 14px;font-size:24px;line-height:1.3}
+.f{display:block;margin-bottom:14px}
+.f>span{display:block;font-weight:700;margin-bottom:5px;font-size:15px}
+.f>span em{font-style:normal;color:var(--warn);font-weight:400;font-size:13px;margin-left:6px}
+.f :is(input,select,textarea){width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+@media(max-width:420px){.two{grid-template-columns:minmax(0,1fr)}}
+.photos{display:flex;gap:10px;flex-wrap:wrap}
+.pslot{position:relative;width:110px;height:110px;border:1.5px dashed var(--line);border-radius:12px;display:grid;place-items:center;text-align:center;font-size:13px;color:var(--sub);cursor:pointer;overflow:hidden;background:var(--card)}
+.pslot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pslot button{position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:50%;border:0;background:rgb(0 0 0/.6);color:#fff;cursor:pointer}
+.chk{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px}
+.chk input{width:22px;height:22px;margin-top:3px;flex:none}
+.chk small{display:block;color:var(--sub);font-size:13px}
+.err{color:var(--warn);font-size:15px;min-height:1.4em}
+.det dl{display:grid;grid-template-columns:7em minmax(0,1fr);gap:8px 12px;margin:0 0 16px}
+.det dt{color:var(--sub);font-size:14px}
+.det dd{margin:0;overflow-wrap:anywhere}
+.det .big{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin-bottom:14px}
+.det .big img{height:220px;max-width:85%;border-radius:12px;scroll-snap-align:start;object-fit:cover}
+.det .plate{font-size:18px;padding:4px 12px;white-space:normal}
+.crow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:8px;align-items:end;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:8px}
+.crow label{font-size:13px;color:var(--sub)}
+.crow :is(input,select){width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg)}
+.crow .last{grid-column:1/3}
+.crow .rm{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;grid-row:1;grid-column:3}
+.crow .cd{display:none}.crow.custom .cd{display:block}
+.presets{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.presets button{min-height:36px;padding:4px 12px;border-radius:999px;border:1px dashed var(--acc);background:transparent;color:var(--acc);font-size:14px;cursor:pointer}
+.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:14px}
+@media(max-width:380px){.acts{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dT"><div class="sheet" id="sheet"></div></div>
+
+<script>
+{
+const KEY='kaden-note-v1';
+const CATS=['キッチン','洗濯・掃除','空調・季節','水まわり・住宅設備','照明','テレビ・オーディオ','パソコン・スマホ','ネット・Wi-Fi','カメラ・ゲーム','美容・健康','防災・安全','車・自転車','その他'];
+const OLDCAT={'PC・スマホ':'パソコン・スマホ','水まわり':'水まわり・住宅設備','空調':'空調・季節','リビング':'その他','寝室':'その他'};
+const fixCat=i=>{if(OLDCAT[i.cat]){if(!i.place&&(i.cat==='リビング'||i.cat==='寝室'))i.place=i.cat;i.cat=OLDCAT[i.cat]}if(!CATS.includes(i.cat))i.cat='その他';return i};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const parse=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s||''))return null;const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const fmt=d=>d?`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`:'';
+const now=new Date(),T=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+const addY=(d,n)=>new Date(d.getFullYear()+n,d.getMonth(),d.getDate());
+const days=d=>Math.round((d-T)/864e5);
+const addM=(d,n)=>new Date(d.getFullYear(),d.getMonth()+n,d.getDate());
+const INT=[['7d','1週間ごと'],['14d','2週間ごと'],['1m','1か月ごと'],['2m','2か月ごと'],['3m','3か月ごと'],['6m','半年ごと'],['12m','1年ごと']];
+const COMMON=[['フィルター掃除','14d'],['フィルター交換','6m'],['内部の掃除','1m'],['電池交換','12m']];
+const PRESETS={'キッチン':[['浄水フィルター交換','3m'],['製氷機の掃除','1m'],['食洗機のフィルター掃除','1m'],['レンジ庫内の掃除','1m'],['湯あか取り','2m']],
+'洗濯・掃除':[['洗濯槽の掃除','1m'],['乾燥フィルターの掃除','14d'],['掃除機のフィルター掃除','1m'],['紙パック交換','2m'],['ブラシ交換','6m']],
+'空調・季節':[['エアコンのフィルター掃除','14d'],['空気清浄機のフィルター交換','12m'],['加湿器のフィルター掃除','14d'],['除湿機のタンク掃除','1m'],['シーズン前の試運転','12m']],
+'水まわり・住宅設備':[['シャワーヘッド交換','12m'],['浄水カートリッジ交換','3m'],['換気扇の掃除','3m'],['排水口の掃除','1m'],['給湯器の点検','12m']],
+'照明':[['電球・蛍光灯の交換','12m'],['かさのほこり取り','3m']],
+'ネット・Wi-Fi':[['ルーターの再起動','1m'],['ファームウェア更新の確認','3m'],['パスワードの見直し','12m'],['契約内容の見直し','12m']],
+'テレビ・オーディオ':[['録画の整理','1m'],['ほこり取り','3m'],['リモコンの電池交換','12m']],
+'パソコン・スマホ':[['バックアップ','1m'],['中のほこり掃除','6m'],['OSの更新チェック','1m']],
+'カメラ・ゲーム':[['センサー・レンズ掃除','3m'],['コントローラーの掃除','3m']],
+'美容・健康':[['替刃交換','12m'],['ブラシヘッド交換','3m'],['ドライヤーのフィルター掃除','1m']],
+'防災・安全':[['火災報知器の点検','6m'],['消火器の点検','12m'],['非常用ライトの電池交換','12m']],
+'車・自転車':[['タイヤの空気入れ','1m'],['チェーンの注油','3m'],['ワイパー交換','12m']],
+'その他':[]};
+const intLabel=v=>(INT.find(x=>x[0]===v)||[0,(parseInt(v)||0)+'日ごと'])[1];
+const nextDue=c=>{const l=parse(c.last),f=parse(c.from),b=l&&f?(f>l?f:l):(l||f),n=parseInt(c.every)||0;if(!b||!n)return null;return /m$/.test(c.every)?addM(b,n):new Date(b.getFullYear(),b.getMonth(),b.getDate()+n)};
+const cstate=c=>{if(c.paused)return{d:null,n:1e9,cls:'x',txt:'お休み中'};const d=nextDue(c);if(!d)return{d:null,n:-1e4,cls:'w',txt:'前回の日付なし'};const n=days(d);return{d,n,cls:n<0?'w':n<=7?'s':'',txt:n<0?`${-n}日過ぎ`:n===0?'今日':`あと${n}日`}};
+const shop=(q,where)=>where==='amazon'?'https://www.amazon.co.jp/s?k='+encodeURIComponent(q):'https://search.rakuten.co.jp/search/mall/'+encodeURIComponent(q)+'/';
+const careQ=(i,c)=>[i.maker,i.model,c.name.replace(/(の)?(交換|掃除|点検)$/,'')].filter(Boolean).join(' ');
+const rrule=v=>{const n=parseInt(v)||1;return /m$/.test(v)?`FREQ=MONTHLY;INTERVAL=${n}`:n%7===0?`FREQ=WEEKLY;INTERVAL=${n/7}`:`FREQ=DAILY;INTERVAL=${n}`};
+const careCal=(i,c)=>{const d=nextDue(c)||T,f=x=>`${x.getFullYear()}${pad(x.getMonth()+1)}${pad(x.getDate())}`,e=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(`${i.name}：${c.name}`)+'&dates='+f(d)+'/'+f(e)+'&recur='+encodeURIComponent('RRULE:'+rrule(c.every))+'&details='+encodeURIComponent(`${intLabel(c.every)}\n家電の型番ノートより`)};
+const allCare=()=>items.flatMap(i=>(i.care||[]).filter(c=>!c.paused).map(c=>({i,c,s:cstate(c)}))).sort((a,b)=>a.s.n-b.s.n);
+function careAct(itemId,careId,act){const i=items.find(x=>x.id===itemId),c=i?.care?.find(x=>x.id===careId);if(!c)return;
+  if(act==='did'){c.last=iso(T);delete c.from}else if(act==='skip'){const d=nextDue(c)||T;c.from=iso(d<T?T:d)}else if(act==='pause'){c.paused=true}else if(act==='resume'){delete c.paused;c.from=iso(T)}
+  save();render();if(dlg.classList.contains('on')&&$('dT')?.dataset.id===itemId)detail(i)}
+const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:'';
+const IC={'キッチン':'<path d="M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M2 10h20M9 6c0-1 1-1 1-2M14 6c0-1 1-1 1-2"/>',
+'洗濯・掃除':'<rect x="4" y="3" width="16" height="18" rx="3"/><circle cx="12" cy="13" r="4.5"/><path d="M7 6.5h2"/>',
+'空調・季節':'<rect x="2" y="5" width="20" height="8" rx="2"/><path d="M5 10h14M8 16c0 1.5-1 2-1 3M12 16v3M16 16c0 1.5 1 2 1 3"/>',
+'水まわり・住宅設備':'<path d="M4 21V8a4 4 0 0 1 4-4h2a4 4 0 0 1 4 4"/><path d="M10 8h8"/><path d="M12 12v1M15 12v1M18 12v1M13.5 15v1M16.5 15v1M15 18v1"/>',
+'照明':'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>',
+'テレビ・オーディオ':'<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>',
+'パソコン・スマホ':'<rect x="4" y="5" width="16" height="10" rx="1.5"/><path d="M2 19h20"/>',
+'ネット・Wi-Fi':'<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1" fill="currentColor"/>',
+'カメラ・ゲーム':'<path d="M6 8h12a4 4 0 0 1 4 4v1a3 3 0 0 1-5.4 1.8L15 13H9l-1.6 1.8A3 3 0 0 1 2 13v-1a4 4 0 0 1 4-4z"/><path d="M7 10.5v3M5.5 12h3"/>',
+'美容・健康':'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
+'防災・安全':'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+'車・自転車':'<circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-8h5l3 8M12 16l3-8M8.5 8h3"/>',
+'その他':'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+'すべて':'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>'};
+const HUE={'キッチン':'#c4613f','洗濯・掃除':'#3b78b8','空調・季節':'#2c8a90','水まわり・住宅設備':'#4466b8','照明':'#b38418','テレビ・オーディオ':'#6a58b0','パソコン・スマホ':'#4d5b74','ネット・Wi-Fi':'#2f7fc1','カメラ・ゲーム':'#b04f87','美容・健康':'#c04f72','防災・安全':'#c4493a','車・自転車':'#4f8a4a','その他':'#5f6773','すべて':'#3550a8'};
+const tint=c=>{const h=HUE[c]||HUE['その他'];return `--tb:light-dark(color-mix(in srgb,${h} 13%,white),color-mix(in srgb,${h} 26%,#1a1d29));--tf:light-dark(${h},color-mix(in srgb,${h} 50%,white))`};
+const svgI=c=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[c]||IC['その他']}</svg>`;
+function drawScene(){const g=(c,x,y,sz=30)=>{const h=HUE[c];return `<g transform="translate(${x-sz/2} ${y-sz/2})" style="color:light-dark(${h},color-mix(in srgb,${h} 55%,white))"><rect x="-6" y="-6" width="${sz+12}" height="${sz+12}" rx="12" fill="light-dark(color-mix(in srgb,${h} 12%,white),color-mix(in srgb,${h} 24%,#1a1d29))"/><svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${IC[c]}</svg></g>`};
+  const dots=[[40,40,3,0],[318,58,2.5,.8],[300,20,2,1.6],[70,100,2,2.2],[20,150,2.5,1.1],[340,150,2,2.6],[182,8,2,.4]].map(([x,y,r,d])=>`<circle class="tw" cx="${x}" cy="${y}" r="${r}" fill="var(--acc)" style="animation-delay:${d}s;opacity:.4"/>`).join('');
+  $('scene').innerHTML=`<defs><linearGradient id="win" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--pink)"/><stop offset="1" stop-color="var(--sky)"/></linearGradient></defs>
+  <ellipse cx="180" cy="214" rx="150" ry="10" fill="var(--acc)" opacity=".08"/>
+  <path d="M52 96 L180 26 L308 96 V208 H52Z" fill="var(--card)" stroke="var(--line)" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M40 100 L180 22 L320 100" fill="none" stroke="var(--acc)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M52 152 H308 M180 96 V208 M52 96 H308" stroke="var(--line)" stroke-width="2"/>
+  <circle cx="180" cy="66" r="15" fill="url(#win)" stroke="var(--line)" stroke-width="2"/>
+  ${g('ネット・Wi-Fi',180,66,18)}${g('テレビ・オーディオ',92,124)}${g('空調・季節',140,124)}${g('パソコン・スマホ',222,124)}${g('照明',270,124)}${g('キッチン',92,180)}${g('洗濯・掃除',140,180)}${g('水まわり・住宅設備',222,180)}${g('美容・健康',270,180)}${dots}`}
+const ICON='<svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="7" y="5" width="26" height="30" rx="4"/><path d="M7 15h26"/><circle cx="12" cy="10" r="1.5" fill="currentColor"/><circle cx="20" cy="25" r="5"/></svg>';
+
+const S=(n,c,m,mo,pl,bd,y,w)=>({id:'s'+Math.random().toString(36).slice(2,8),name:n,cat:c,maker:m,model:mo,place:pl,bought:iso(addY(T,-bd)),shop:'',price:'',warranty:iso(new Date(addY(T,-bd).getFullYear()+y,addY(T,-bd).getMonth(),addY(T,-bd).getDate()+w)),manual:'',tel:'',parts:'',memo:'',photos:[],sample:true,at:Date.now()-bd*1e9});
+const SAMPLE=[S('ドラム式洗濯乾燥機','洗濯・掃除','パナソニック','NA-LX129BL','洗面所',1,1,40),S('エアコン（寝室）','空調・季節','ダイキン','S224ATES-W','寝室',3,5,0),S('電気ケトル','キッチン','ティファール','KO5401JP','キッチン',2,1,0),S('シャワーヘッド','水まわり・住宅設備','タカギ','JSB022','お風呂',0,1,0)];
+SAMPLE[0].parts='乾燥フィルター（ANH-）';
+const ago=n=>iso(new Date(T.getFullYear(),T.getMonth(),T.getDate()-n));
+SAMPLE[0].care=[{id:'c1',name:'洗濯槽の掃除',every:'1m',last:ago(35)},{id:'c2',name:'乾燥フィルターの奥の掃除',every:'14d',last:ago(10)}];
+SAMPLE[1].care=[{id:'c3',name:'フィルター掃除',every:'14d',last:ago(12)}];
+SAMPLE[2].care=[{id:'c4',name:'湯あか取り',every:'2m',last:ago(20)}];
+SAMPLE[3].care=[{id:'c5',name:'シャワーヘッド交換',every:'12m',last:ago(360)}];
+
+let ok=true,items;
+try{const raw=localStorage.getItem(KEY);items=raw?JSON.parse(raw):SAMPLE}catch(e){ok=false;items=SAMPLE}
+if(!Array.isArray(items))items=[];items.forEach(fixCat);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(items));return true}catch(e){ok=false;return false}};
+let cat='すべて';const $=id=>document.getElementById(id);
+const SKEY='kaden-note-settings';let set={top:'open',badges:true,stats:true};
+try{Object.assign(set,JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(e){}
+const saveSet=()=>{try{localStorage.setItem(SKEY,JSON.stringify(set))}catch(e){}};
+let firstDraw=true;
+
+const wstate=it=>{const d=parse(it.warranty);if(!d)return null;const n=days(d);return{n,d,cls:n<0?'x':n<=90?'w':'',txt:n<0?'保証切れ':n<=90?`保証あと${n}日`:`保証 ${d.getFullYear()}/${d.getMonth()+1}まで`}};
+
+function render(){
+  const ws=items.map(wstate);
+  const ac=allCare();
+  $('stats').innerHTML=`<div class="stat"><b>${items.length}</b><span>登録数</span></div><div class="stat w"><b>${ac.filter(x=>x.s.n<=7).length}</b><span>お手入れが近い</span></div><div class="stat w"><b>${ws.filter(w=>w&&w.n>=0&&w.n<=90).length}</b><span>保証が90日以内</span></div>`;
+  $('stats').hidden=!set.stats;
+  const box=$('careBox');box.hidden=set.top==='hide';if(firstDraw){box.open=set.top==='open';firstDraw=false}
+  const soonW=items.map(i=>({i,w:wstate(i)})).filter(x=>x.w&&x.w.n>=0&&x.w.n<=90).sort((a,b)=>a.w.n-b.w.n);
+  $('careCnt').textContent=String(ac.filter(x=>x.s.n<=7).length+soonW.length);$('careCnt').hidden=$('careCnt').textContent==='0';
+  const show=ac.slice(0,6);
+  $('careList').innerHTML=soonW.map(({i,w})=>`<li><div class="t">保証が切れる<small>${esc(i.name)}・${fmt(w.d)}</small></div><span class="due ${w.cls}">あと${w.n}日</span><span class="btns"><a class="skip" href="${esc(gcal(i))}" target="_blank" rel="noopener">カレンダーに</a></span></li>`).join('')+show.map(({i,c,s})=>`<li><div class="t">${esc(c.name)}<small>${esc(i.name)}・${intLabel(c.every)}${s.d?`・次は${s.d.getMonth()+1}/${s.d.getDate()}`:''}</small></div><span class="due ${s.cls}">${s.txt}</span><span class="btns"><button class="done" type="button" data-act="did|${esc(i.id)}|${esc(c.id)}">やった</button><button class="skip" type="button" data-act="skip|${esc(i.id)}|${esc(c.id)}">今回はとばす</button></span></li>`).join('')+(ac.length>6?`<li class="more" style="display:block">ほか${ac.length-6}件は、各家電を開くと見られます</li>`:'')||'<li class="more" style="display:block;border:0">まだありません。家電を開いて「直す」から、お手入れや交換の予定を足せます。</li>';
+  $('sampleNote').hidden=!items.some(i=>i.sample);
+  {const real=items.filter(i=>!i.sample).length,last=set.lastBackup?Math.round((T-parse(set.lastBackup))/864e5):null;
+   const show=real>=3&&(last===null||last>=30);$('nudge').hidden=!show;if(show)$('nudgeT').textContent=last===null?'まだ一度もバックアップしていません':`最後のバックアップから${last}日たちました`;}
+  const used=['すべて',...CATS.filter(c=>items.some(i=>i.cat===c))];if(!used.includes(cat))cat='すべて';
+  $('chips').innerHTML=used.map(c=>`<button class="chip" type="button" aria-pressed="${c===cat}" data-c="${esc(c)}" style="${tint(c)}"><i>${svgI(c)}</i>${esc(c)}</button>`).join('');
+  const q=$('q').value.trim().toLowerCase();
+  let L=items.filter(i=>(cat==='すべて'||i.cat===cat)&&(!q||[i.name,i.maker,i.model,i.place,i.memo,i.parts,i.shop].join(' ').toLowerCase().includes(q)));
+  const s=$('sort').value;
+  L.sort(s==='name'?(a,b)=>a.name.localeCompare(b.name,'ja'):s==='place'?(a,b)=>(a.place||'').localeCompare(b.place||'','ja'):s==='warranty'?(a,b)=>{const x=wstate(a),y=wstate(b);const v=w=>!w?1e9:w.n<0?5e8-w.n:w.n;return v(x)-v(y)}:(a,b)=>(b.at||0)-(a.at||0));
+  $('shelf').innerHTML=L.map(i=>{const w=wstate(i);return `<button class="card" type="button" data-id="${esc(i.id)}" style="${tint(i.cat)}"><div class="ph">${i.photos?.[0]?`<img src="${esc(i.photos[0])}" alt="">`:svgI(i.cat)}</div><div><span class="ct">${esc(i.cat)}</span><h3>${esc(i.name)}</h3><div class="mk">${esc([i.maker,i.place].filter(Boolean).join('・'))}</div>${i.model?`<span class="plate mono">${esc(i.model)}</span>`:''}<br>${!set.badges?'':(w?`<span class="badge ${w.cls}">${w.txt}</span> `:'')+(()=>{const m=(i.care||[]).map(cstate).sort((a,b)=>a.n-b.n)[0];return m&&m.n<=7?`<span class="badge w">お手入れ ${m.txt}</span>`:''})()}</div></button>`}).join('')||`<p class="none">${items.length?'見つかりませんでした':'まだ登録がありません。「＋ 登録する」から入れてください。'}</p>`;
+  if(!ok&&!document.querySelector('.warnbar'))document.querySelector('.wrap').insertAdjacentHTML('afterbegin','<div class="warnbar">この画面ではデータを保存できないか、容量がいっぱいです。写真を減らすか、「バックアップ・共有」からコピーしておいてください。</div>');
+}
+
+const dlg=$('dlg'),sheet=$('sheet');
+const openD=()=>{dlg.classList.add('on');sheet.scrollTop=0};
+const closeD=()=>dlg.classList.remove('on');
+dlg.addEventListener('click',e=>{if(e.target===dlg)closeD()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeD()});
+
+const gcal=i=>{const d=parse(i.warranty),f=x=>`${x.getFullYear()}${pad(x.getMonth()+1)}${pad(x.getDate())}`,e=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(`${i.name}の保証が切れる日`)+'&dates='+f(d)+'/'+f(e)+'&details='+encodeURIComponent(`${i.maker||''} ${i.model||''}\n家電の型番ノートより`)};
+
+function detail(i){const w=wstate(i),manual=safeUrl(i.manual),srch='https://www.google.com/search?q='+encodeURIComponent(`${i.maker||''} ${i.model||i.name} 取扱説明書`);
+  const cs=(i.care||[]).map(c=>({c,s:cstate(c)})).sort((a,b)=>a.s.n-b.s.n);
+  const careHtml=cs.length?`<h3 style="margin:4px 0 0;font-size:17px">お手入れ・交換</h3><ul class="clist" style="margin-bottom:16px">${cs.map(({c,s})=>{const a=`${esc(i.id)}|${esc(c.id)}`,q=careQ(i,c),buy=safeUrl(c.buy);return `<li><div class="t">${esc(c.name)}<small>${intLabel(c.every)}${c.last?`・前回 ${fmt(parse(c.last))}`:''}${s.d?`・次は${fmt(s.d)}`:''}</small><div class="links">${buy?`<a href="${esc(buy)}" target="_blank" rel="noopener">登録した店で買う</a>`:''}<a href="${esc(shop(q,'amazon'))}" target="_blank" rel="noopener">Amazonで探す</a><a href="${esc(shop(q,'rakuten'))}" target="_blank" rel="noopener">楽天で探す</a>${c.paused?'':`<a href="${esc(careCal(i,c))}" target="_blank" rel="noopener">カレンダーに入れる</a>`}</div></div><span class="due ${s.cls}">${s.txt}</span><span class="btns">${c.paused?`<button class="done" type="button" data-act="resume|${a}">再開する</button>`:`<button class="done" type="button" data-act="did|${a}">やった</button><button class="skip" type="button" data-act="skip|${a}">今回はとばす</button><button class="skip" type="button" data-act="pause|${a}">お休みにする</button>`}</span></li>`}).join('')}</ul>`:'';
+  sheet.innerHTML=`<div class="det"><h2 id="dT" data-id="${esc(i.id)}">${esc(i.name)}</h2>${i.photos?.length?`<div class="big">${i.photos.map(p=>`<img src="${esc(p)}" alt="">`).join('')}</div>`:''}
+  ${i.model?`<p style="margin:0 0 14px"><span class="plate mono">${esc(i.model)}</span></p>`:''}
+  <div class="acts">${i.model?`<button class="btn main" type="button" id="cpModel">型番をコピー</button>`:''}${manual?`<a class="btn" href="${esc(manual)}" target="_blank" rel="noopener">説明書を開く</a>`:''}<a class="btn" href="${esc(srch)}" target="_blank" rel="noopener">説明書をさがす</a><a class="btn" href="${esc(shop((i.maker||'')+' '+i.name,'amazon'))}" target="_blank" rel="noopener">買い替えを探す（Amazon）</a><a class="btn" href="${esc(shop((i.maker||'')+' '+i.name,'rakuten'))}" target="_blank" rel="noopener">買い替えを探す（楽天）</a>${w&&w.n>=0?`<a class="btn" href="${esc(gcal(i))}" target="_blank" rel="noopener">保証期限をカレンダーに</a>`:''}</div>
+  <p class="msg" id="dmsg" role="status"></p>
+  ${careHtml}
+  <dl>${[['種類',i.cat],['メーカー',i.maker],['置き場所',i.place],['買った日',fmt(parse(i.bought))],['買った店',i.shop],['値段',i.price?`${Number(i.price).toLocaleString()}円`:''],['保証期限',w?`${fmt(w.d)}（${w.txt}）`:''],['サポート窓口',i.tel],['消耗品・部品',i.parts],['メモ',i.memo]].filter(r=>r[1]).map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1]).replace(/\n/g,'<br>')}</dd>`).join('')}</dl>
+  <div class="row"><button class="btn main" type="button" id="toEdit">直す</button><button class="btn" type="button" id="dClose">閉じる</button></div>
+  <div style="margin-top:20px;padding-top:14px;border-top:1px solid var(--line)"><button class="btn" type="button" id="dDel">削除する</button></div></div>`;
+  openD();
+  $('cpModel')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(i.model);$('dmsg').textContent='型番をコピーしました'}catch(e){$('dmsg').textContent='コピーできませんでした。型番を長押ししてください'}});
+  $('toEdit').addEventListener('click',()=>form(i));$('dClose').addEventListener('click',closeD);
+  let armed=false;$('dDel').addEventListener('click',e=>{if(!armed){armed=true;e.target.textContent='もう一度押すと削除します';return}items=items.filter(x=>x!==i);save();closeD();render()});
+}
+
+function shrink(file){return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const m=720,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.65))};im.src=r.result};r.readAsDataURL(file)})}
+
+function form(i){const e=i||{};let photos=[...(e.photos||[])];
+  const opt=CATS.map(c=>`<option${(e.cat||'その他')===c?' selected':''}>${c}</option>`).join('');
+  sheet.innerHTML=`<form id="fm" novalidate><h2 id="dT">${i?'登録を直す':'家電を登録する'}</h2>
+  <label class="f"><span>品名<em>必須</em></span><input id="fName" value="${esc(e.name)}" placeholder="例）電子レンジ" autocomplete="off"></label>
+  <div class="two"><label class="f"><span>種類</span><select id="fCat">${opt}</select></label><label class="f"><span>置き場所</span><input id="fPlace" value="${esc(e.place)}" placeholder="例）キッチン"></label></div>
+  <div class="two"><label class="f"><span>メーカー</span><input id="fMaker" value="${esc(e.maker)}" placeholder="例）シャープ"></label><label class="f"><span>型番</span><input id="fModel" class="mono" value="${esc(e.model)}" placeholder="本体のラベルに書いてあります" autocapitalize="characters"></label></div>
+  <div class="two"><label class="f"><span>買った日</span><input type="date" id="fBought" value="${esc(e.bought)}"></label><label class="f"><span>保証の長さ</span><select id="fYears"><option value="">自分で日付を入れる</option><option value="1">1年</option><option value="2">2年</option><option value="3">3年</option><option value="5">5年</option><option value="10">10年</option></select></label></div>
+  <label class="f"><span>保証期限</span><input type="date" id="fWarranty" value="${esc(e.warranty)}"></label>
+  <div class="two"><label class="f"><span>買った店</span><input id="fShop" value="${esc(e.shop)}"></label><label class="f"><span>値段（円）</span><input id="fPrice" inputmode="numeric" value="${esc(e.price)}"></label></div>
+  <label class="f"><span>説明書のURL</span><input type="url" id="fManual" value="${esc(e.manual)}" placeholder="https://..." inputmode="url"></label>
+  <label class="f"><span>サポート窓口（電話・URL）</span><input id="fTel" value="${esc(e.tel)}"></label>
+  <label class="f"><span>消耗品・交換部品</span><textarea id="fParts" rows="2" placeholder="例）浄水フィルター ○○-01、半年ごと">${esc(e.parts)}</textarea></label>
+  <div class="f"><span>お手入れ・交換の予定</span><div class="presets" id="presets"></div><div id="careRows"></div></div>
+  <div class="f"><span>写真（本体・型番ラベルなど2枚まで）</span><div class="photos" id="pp"></div><input type="file" id="pIn" accept="image/*" hidden></div>
+  <label class="f"><span>メモ</span><textarea id="fMemo" rows="3" placeholder="例）Wi-Fiの名前、録画の設定、契約しているプロバイダなど">${esc(e.memo)}</textarea></label>
+  <p class="err" id="fErr" role="alert"></p>
+  <div class="row"><button class="btn main" type="submit">保存する</button><button class="btn" type="button" id="fCancel">やめる</button></div></form>`;
+  openD();
+  const drawP=()=>{$('pp').innerHTML=photos.map((p,k)=>`<div class="pslot"><img src="${esc(p)}" alt=""><button type="button" data-k="${k}" aria-label="写真を外す">×</button></div>`).join('')+(photos.length<2?`<button type="button" class="pslot" id="pAdd">＋<br>写真を選ぶ</button>`:'')};
+  drawP();
+  const rowHtml=c=>{const known=INT.some(x=>x[0]===c.every);return `<div class="crow${known?'':' custom'}" data-cid="${esc(c.id)}"><div><label>やること</label><input class="cn" value="${esc(c.name)}" placeholder="例）フィルター掃除"></div><div><label>どれくらいごと</label><select class="ce">${INT.map(([v,l])=>`<option value="${v}"${v===c.every?' selected':''}>${l}</option>`).join('')}<option value="custom"${known?'':' selected'}>日数を入れる</option></select><input class="cd" type="number" min="1" inputmode="numeric" placeholder="日数" value="${known?'':esc(parseInt(c.every)||'')}" style="margin-top:6px"></div><button type="button" class="rm" aria-label="この予定を外す">×</button><div class="last"><label>前回やった日（わからなければ今日）</label><input type="date" class="cl" value="${esc(c.last||iso(T))}"></div><div class="last"><label>替えを買う店のURL（なくてもOK）</label><input type="url" class="cb" inputmode="url" placeholder="https://..." value="${esc(c.buy||'')}"></div></div>`};
+  const drawPre=()=>{const cat=$('fCat').value;$('presets').innerHTML=[...(PRESETS[cat]||[]),...COMMON].map(([n,v])=>`<button type="button" data-p="${esc(n)}|${v}">＋${esc(n)}</button>`).join('')+'<button type="button" data-p="|1m">＋自分で入れる</button>'};
+  drawPre();$('fCat').addEventListener('change',drawPre);
+  $('careRows').innerHTML=(e.care||[]).map(rowHtml).join('');
+  $('presets').addEventListener('click',ev=>{const b=ev.target.closest('[data-p]');if(!b)return;const[n,v]=b.dataset.p.split('|');$('careRows').insertAdjacentHTML('beforeend',rowHtml({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:n,every:v,last:iso(T)}));if(!n)$('careRows').lastElementChild.querySelector('.cn').focus()});
+  $('careRows').addEventListener('click',ev=>{const r=ev.target.closest('.rm');if(r)r.closest('.crow').remove()});
+  $('careRows').addEventListener('change',ev=>{if(ev.target.classList.contains('ce'))ev.target.closest('.crow').classList.toggle('custom',ev.target.value==='custom')});
+  $('pp').addEventListener('click',ev=>{const k=ev.target.closest('[data-k]');if(k){photos.splice(+k.dataset.k,1);drawP();return}if(ev.target.closest('#pAdd'))$('pIn').click()});
+  $('pIn').addEventListener('change',async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;try{photos.push(await shrink(f));drawP()}catch(err){$('fErr').textContent='写真を読み込めませんでした'}});
+  const calc=()=>{const y=+$('fYears').value,b=parse($('fBought').value);if(y&&b)$('fWarranty').value=iso(addY(b,y))};
+  $('fYears').addEventListener('change',calc);$('fBought').addEventListener('change',calc);
+  $('fCancel').addEventListener('click',()=>i?detail(i):closeD());
+  $('fm').addEventListener('submit',ev=>{ev.preventDefault();const name=$('fName').value.trim();if(!name){$('fErr').textContent='品名を入れてください';return}
+    const url=$('fManual').value.trim();if(url&&!safeUrl(url)){$('fErr').textContent='説明書のURLは https:// から始まるものを入れてください';return}
+    const v={name,cat:$('fCat').value,place:$('fPlace').value.trim(),maker:$('fMaker').value.trim(),model:$('fModel').value.trim(),bought:$('fBought').value,warranty:$('fWarranty').value,shop:$('fShop').value.trim(),price:$('fPrice').value.replace(/[^\d]/g,''),manual:url,tel:$('fTel').value.trim(),parts:$('fParts').value.trim(),memo:$('fMemo').value.trim(),photos,
+      care:[...document.querySelectorAll('#careRows .crow')].map(r=>{const sel=r.querySelector('.ce').value,cd=parseInt(r.querySelector('.cd').value)||0;const old=(e.care||[]).find(x=>x.id===r.dataset.cid)||{},last=r.querySelector('.cl').value,buy=r.querySelector('.cb').value.trim();const o={id:r.dataset.cid,name:r.querySelector('.cn').value.trim(),every:sel==='custom'?(cd>0?cd+'d':''):sel,last};if(safeUrl(buy))o.buy=buy;if(old.paused)o.paused=true;if(old.from&&old.last===last)o.from=old.from;return o}).filter(c=>c.name&&c.every)};
+    const prev=i?{...i}:null;let target=i;
+    if(i){Object.assign(i,v);delete i.sample}else{target={id:'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),at:Date.now(),...v};items.unshift(target)}
+    if(!save()){if(prev)Object.assign(i,prev);else items.shift();ok=true;$('fErr').textContent='容量がいっぱいで保存できませんでした。写真を外すとほぼ保存できます。';return}
+    render();detail(target)});
+}
+
+$('addBtn').addEventListener('click',()=>form());
+$('nudgeBtn').addEventListener('click',()=>{const d=document.querySelector('.backup');d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})});
+$('setBtn').addEventListener('click',()=>{const r=(v,l,d)=>`<label class="chk"><input type="radio" name="top" value="${v}"${set.top===v?' checked':''}><span>${l}<small>${d}</small></span></label>`;
+  sheet.innerHTML=`<form id="sf"><h2 id="dT">表示の設定</h2><p style="margin:0 0 10px;font-weight:700">そろそろの予定（お手入れ・保証）</p>${r('open','トップに開いて出す','いちばん目に入る形です')}${r('closed','たたんでおく','トップには見出しだけ。タップすると開きます')}${r('hide','トップに出さない','各家電を開けば見られます')}
+  <p style="margin:18px 0 10px;font-weight:700">そのほか</p><label class="chk"><input type="checkbox" id="sBad"${set.badges?' checked':''}><span>家電のカードに「保証あと◯日」「お手入れ」の印を出す</span></label><label class="chk"><input type="checkbox" id="sSt"${set.stats?' checked':''}><span>上の件数の箱を出す</span></label>
+  <div class="row" style="margin-top:14px"><button class="btn main" type="submit">保存する</button><button class="btn" type="button" id="sCancel">やめる</button></div></form>`;openD();
+  $('sCancel').addEventListener('click',closeD);
+  $('sf').addEventListener('submit',ev=>{ev.preventDefault();set.top=document.querySelector('#sf [name=top]:checked').value;set.badges=$('sBad').checked;set.stats=$('sSt').checked;saveSet();firstDraw=true;closeD();render()})});
+$('shelf').addEventListener('click',e=>{const c=e.target.closest('[data-id]');if(c)detail(items.find(i=>i.id===c.dataset.id))});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;e.stopPropagation();const[act,a,c]=b.dataset.act.split('|');careAct(a,c,act)});
+$('chips').addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(c){cat=c.dataset.c;render()}});
+$('q').addEventListener('input',render);$('sort').addEventListener('change',render);
+
+const bmsg=t=>{$('bmsg').textContent=t};
+const copy=async withP=>{const txt=JSON.stringify({app:'kaden-note',v:1,items:items.filter(i=>!i.sample).map(i=>withP?i:{...i,photos:[]})});
+  set.lastBackup=iso(T);saveSet();render();
+  try{await navigator.clipboard.writeText(txt);bmsg('コピーしました。LINEやメモに貼り付けて保存・共有できます。')}catch(e){$('pasteBox').value=txt;$('pasteBox').select();bmsg('自動でコピーできなかったので、下の欄の文字を長押ししてコピーしてください。')}};
+$('copyBtn').addEventListener('click',()=>copy(false));$('copyAllBtn').addEventListener('click',()=>copy(true));
+function merge(txt){let d;try{d=JSON.parse(txt)}catch(e){bmsg('読み取れませんでした。コピーした文字をそのまま貼り付けてください。');return}
+  const L=Array.isArray(d)?d:d?.items;if(!Array.isArray(L)){bmsg('家電の型番ノートのデータではないようです。');return}
+  items=items.filter(i=>!i.sample);let a=0,u=0;const str=v=>typeof v==='string'?v:'';
+  for(const q of L){if(!q||!q.name)continue;const it={id:str(q.id)||'k'+Math.random().toString(36).slice(2),at:+q.at||Date.now(),name:str(q.name),cat:CATS.includes(q.cat)?q.cat:(OLDCAT[q.cat]||'その他'),place:str(q.place),maker:str(q.maker),model:str(q.model),bought:str(q.bought),warranty:str(q.warranty),shop:str(q.shop),price:str(q.price).replace(/[^\d]/g,''),manual:safeUrl(str(q.manual)),tel:str(q.tel),parts:str(q.parts),memo:str(q.memo),photos:Array.isArray(q.photos)?q.photos.filter(p=>/^data:image\/(jpeg|png|webp);base64,/.test(p)).slice(0,2):[],
+      care:Array.isArray(q.care)?q.care.filter(c=>c&&c.name&&/^\d+[dm]$/.test(c.every)).map(c=>({id:str(c.id)||'c'+Math.random().toString(36).slice(2),name:str(c.name),every:c.every,last:/^\d{4}-\d{2}-\d{2}$/.test(c.last)?c.last:'',...(safeUrl(str(c.buy))?{buy:c.buy}:{}),...(/^\d{4}-\d{2}-\d{2}$/.test(c.from)?{from:c.from}:{}),...(c.paused?{paused:true}:{})})):[]};
+    const k=items.findIndex(x=>x.id===it.id);if(k>=0){if(!it.photos.length)it.photos=items[k].photos;items[k]=it;u++}else{items.push(it);a++}}
+  save();render();bmsg(`取り込みました（新しく${a}件、更新${u}件）`);$('pasteBox').value=''}
+$('mergeBtn').addEventListener('click',()=>merge($('pasteBox').value));
+$('fileIn').addEventListener('change',e=>{const f=e.target.files[0];if(f)f.text().then(merge);e.target.value=''});
+
+drawScene();render();
+}
+</script>
+</body>
+</html>
